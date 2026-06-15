@@ -2,6 +2,8 @@
 // Trecho focado na integração VB6: parse de CLI e login automático no Windows.
 // Adapte autenticação, rotas e providers ao seu app.
 
+// main.dart.exemplo
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
