@@ -73,14 +73,12 @@ A ideia é simples mas poderosa: usar a API Win32 `SetParent()` para transformar
 
 ### Passo 1: Modificar o Flutter (C++)
 
-O primeiro passo é modificar o arquivo `windows/runner/main.cpp` do projeto Flutter. O exemplo completo está em [`flutter_examples/main.cpp`](flutter_examples/main.cpp).
-
-Requisitos:
+O primeiro passo é modificar o arquivo `windows/runner/main.cpp` do projeto Flutter para:
 1. Aceitar flags `--hidden` e `--frameless`
 2. Usar um título único para a janela
 3. Permitir que a janela seja "parenteada" pelo VB6
 
-**Trecho principal do `main.cpp`** (ver arquivo completo em `flutter_examples/`):
+**Código completo do `main.cpp`:**
 
 ```cpp
 #include <flutter/dart_project.h>
@@ -109,11 +107,10 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   bool frameless = false;
 
   for (const auto& arg : command_line_arguments) {
-    // Aceita tanto --hidden quanto hidden (compatibilidade VS Code)
-    if (arg == "--hidden" || arg == "hidden") {
+    if (arg == "--hidden") {
       hidden = true;
     }
-    if (arg == "--frameless" || arg == "frameless") {
+    if (arg == "--frameless") {
       frameless = true;
     }
   }
@@ -164,28 +161,6 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 - Título único `"NomeAppFlutter"` para o `FindWindow()` do VB6 (deve ser idêntico nos dois lados)
 - Bloco `frameless`: remove bordas quando `--frameless` é passado
 - Bloco `hidden`: inicia oculto quando `--hidden` é passado
-
-### Passo 1b: Argumentos de linha de comando no Dart
-
-O VB6 envia credenciais e módulo via CLI. No `lib/main.dart`, faça parse e login automático no Windows.
-
-Exemplo completo em [`flutter_examples/main.dart`](flutter_examples/main.dart):
-
-```dart
-/// Faz parse dos argumentos de linha de comando
-/// Aceita dois formatos:
-/// 1. Com prefixo: --usuario=XXX --senha=YYY --rota=/modulo
-/// 2. Sem prefixo: usuario=admin senha=123456 rota=/modulo (VS Code)
-Map<String, String?> _parseCommandLineArgs(List<String> args) { ... }
-
-// WINDOWS: login automático quando VB6 passa --usuario e --senha
-if (Platform.isWindows && cmdArgs['usuario'] != null && cmdArgs['senha'] != null) {
-  final ok = await autenticarUsuario(usuario: cmdArgs['usuario']!, senha: cmdArgs['senha']!);
-  rotaInicial = ok ? (cmdArgs['rota'] ?? homePage) : loginPage;
-}
-```
-
-O parâmetro `--modulo` enviado pelo VB6 é convertido em rota (`expedicao` → `/expedicao`).
 
 ### Passo 2: Criar Módulo VB6
 
@@ -530,10 +505,10 @@ O `README.md` do repositório de exemplo lista esses pontos em formato de checkl
 ## 🔗 Código e Recursos
 
 Os arquivos do exemplo publicado incluem:
-- ✅ Módulo VB6 (`modFlutterHost.bas`)
+- ✅ Módulo VB6 completo (`modFlutterHost.bas`)
 - ✅ Form de demonstração (`frmFlutterHost.frm`)
-- ✅ Projeto VB6 (`NomeAppFlutterHost.vbp`)
-- ✅ Exemplos Flutter anonimizados (`flutter_examples/main.cpp`, `flutter_examples/main.dart`)
+- ✅ Projeto VB6 de teste (`NomeAppFlutterHost.vbp`)
+- ✅ Código C++ de referência (`main.cpp` no projeto Flutter)
 - ✅ `README.md` com guia de uso
 
 **Nota:** O código está disponível para fins educacionais. Entre em contato se quiser trocar experiências sobre a implementação.
