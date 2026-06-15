@@ -1,0 +1,160 @@
+// Exemplo de referência para lib/main.dart
+// Trecho focado na integração VB6: parse de CLI e login automático no Windows.
+// Adapte autenticação, rotas e providers ao seu app.
+
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+
+const _rotaInicio = '/home-page';
+const _rotaLogin = '/login';
+
+const _chaveUsuario = 'usuario';
+const _chaveSenha = 'senha';
+const _chaveEmpresa = 'empresa';
+const _chaveModulo = 'modulo';
+const _chaveRota = 'rota';
+
+const _chavesArgumentosConhecidas = {
+  _chaveUsuario,
+  _chaveSenha,
+  _chaveEmpresa,
+  _chaveModulo,
+  _chaveRota,
+};
+
+/// Argumentos recebidos via linha de comando (VB6 ou launch config do VS Code).
+class ArgumentosLinhaComando {
+  const ArgumentosLinhaComando({
+    this.usuario,
+    this.senha,
+    this.empresa,
+    this.modulo,
+    this.rota,
+  });
+
+  final String? usuario;
+  final String? senha;
+  final String? empresa;
+  final String? modulo;
+  final String? rota;
+
+  bool get temCredenciais =>
+      usuario != null &&
+      usuario!.isNotEmpty &&
+      senha != null &&
+      senha!.isNotEmpty;
+}
+
+/// Faz parse dos argumentos de linha de comando.
+///
+/// Aceita dois formatos:
+/// 1. Com prefixo: `--usuario=XXX --senha=YYY --modulo=expedicao`
+/// 2. Sem prefixo: `usuario=admin senha=123456 modulo=expedicao` (VS Code)
+ArgumentosLinhaComando analisarArgumentosLinhaComando(List<String> argumentos) {
+  final valores = <String, String>{
+    for (final chave in _chavesArgumentosConhecidas) chave: '',
+  };
+
+  for (final argumento in argumentos) {
+    final normalizado =
+        argumento.startsWith('--') ? argumento.substring(2) : argumento;
+    final separador = normalizado.indexOf('=');
+    if (separador <= 0) continue;
+
+    final chave = normalizado.substring(0, separador).toLowerCase();
+    if (!_chavesArgumentosConhecidas.contains(chave)) continue;
+
+    valores[chave] = normalizado.substring(separador + 1);
+  }
+
+  String? valorOpcional(String chave) {
+    final valor = valores[chave];
+    return valor != null && valor.isNotEmpty ? valor : null;
+  }
+
+  final modulo = valorOpcional(_chaveModulo);
+  final rota = valorOpcional(_chaveRota) ?? _moduloParaRota(modulo);
+
+  return ArgumentosLinhaComando(
+    usuario: valorOpcional(_chaveUsuario),
+    senha: valorOpcional(_chaveSenha),
+    empresa: valorOpcional(_chaveEmpresa),
+    modulo: modulo,
+    rota: rota,
+  );
+}
+
+/// Converte `--modulo` em rota inicial (compatibilidade com embed VB6).
+String? _moduloParaRota(String? modulo) {
+  if (modulo == null) return null;
+  return modulo.startsWith('/') ? modulo : '/$modulo';
+}
+
+/// Substitua pela sua autenticação real (API, banco local, etc.).
+Future<bool> autenticarUsuario({
+  required String usuario,
+  required String senha,
+}) async {
+  return usuario.isNotEmpty && senha.isNotEmpty;
+}
+
+/// Define a rota inicial conforme plataforma e credenciais recebidas.
+Future<String> resolverRotaInicial(ArgumentosLinhaComando argumentos) async {
+  if (!Platform.isWindows) {
+    // Mobile/web: fluxo normal — redirecione para login se não autenticado.
+    return _rotaLogin;
+  }
+
+  if (!argumentos.temCredenciais) {
+    return _rotaLogin;
+  }
+
+  final autenticado = await autenticarUsuario(
+    usuario: argumentos.usuario!,
+    senha: argumentos.senha!,
+  );
+
+  if (!autenticado) {
+    return _rotaLogin;
+  }
+
+  return argumentos.rota ?? _rotaInicio;
+}
+
+Future<void> main(List<String> argumentos) async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Inicialize aqui banco, configurações e demais serviços do seu app.
+
+  final argumentosLinhaComando = analisarArgumentosLinhaComando(argumentos);
+  final rotaInicial = await resolverRotaInicial(argumentosLinhaComando);
+
+  runApp(MyApp(rotaInicial: rotaInicial));
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key, required this.rotaInicial});
+
+  final String rotaInicial;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'NomeApp',
+      debugShowCheckedModeBanner: false,
+      initialRoute: rotaInicial,
+      routes: {
+        _rotaInicio: (_) => const Scaffold(
+              body: Center(child: Text('Home — módulo carregado via VB6')),
+            ),
+        _rotaLogin: (_) => const Scaffold(
+              body: Center(child: Text('Login')),
+            ),
+        '/expedicao': (_) => const Scaffold(
+              body: Center(child: Text('Módulo exemplo')),
+            ),
+      },
+    );
+  }
+}

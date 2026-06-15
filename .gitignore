@@ -1,0 +1,29 @@
+# Arquivos gerados pelo VB6 IDE
+*.vbw
+*.log
+
+# Arquivos de backup do VB6
+*.bak
+*.tmp
+
+# Arquivos compilados VB6
+*.exe
+*.dll
+*.ocx
+
+# Pasta de build (se compilar aqui)
+build/
+dist/
+
+# Logs de debug
+logs/
+*.log
+
+# Configurações locais
+config.local.ini
+
+# Arquivos temporários Windows
+Thumbs.db
+Desktop.ini
+AGENTS.md
+.cursor/
